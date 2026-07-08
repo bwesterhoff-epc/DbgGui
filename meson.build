@@ -85,13 +85,13 @@ imgui_lib = static_library('imgui',
 symbols_src = [
     'src/str_helpers.cpp',
     'src/symbols/arithmetic_symbol.cpp',
-    'src/symbols/global_snapshot.cpp',
 ]
 # The DbgHelp/PDB symbol engine is Windows-only; these TUs are excluded from the build
 # on other platforms (their headers are #ifdef-guarded so lib_gui still compiles).
 if host_machine.system() == 'windows'
     symbols_src += [
         'src/symbols/dbghelp_symbols_lookup.cpp',
+        'src/symbols/global_snapshot.cpp',
         'src/symbols/raw_symbol.cpp',
         'src/symbols/symbol_helpers.cpp',
         'src/symbols/variant_symbol.cpp',
