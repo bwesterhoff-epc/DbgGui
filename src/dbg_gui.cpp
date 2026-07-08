@@ -541,7 +541,12 @@ void DbgGui::loadPreviousSessionSettings() {
         };)
 
         TRY(std::string group_to_add_symbols = m_settings["group_to_add_symbols"];
-            strcpy_s(m_group_to_add_symbols, group_to_add_symbols.data());)
+            if (group_to_add_symbols.length() < MAX_NAME_LENGTH)
+                strcpy(m_group_to_add_symbols, group_to_add_symbols.data());
+            else
+                m_group_to_add_symbols[0] = '\0';
+
+        )
     }
     f.close();
 }

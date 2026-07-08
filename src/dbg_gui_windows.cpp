@@ -72,7 +72,11 @@ int setCursorOnFirstNumberPress(ImGuiInputTextCallbackData* data) {
         key_name = key_name[6];
     }
     // Clear text edit and set cursor after first character
+#if defined(_WIN32)
     strcpy_s(data->Buf, 20, key_name.c_str());
+#else
+    strncpy(data->Buf, key_name.c_str(), 20);
+#endif
     data->BufTextLen = 1;
     data->BufDirty = 1;
     data->CursorPos = 1;
@@ -99,6 +103,7 @@ std::optional<ImGuiKey> pressedNumber() {
     return std::nullopt;
 }
 
+#define DBGGUI_ADD_INP_SCALAR_VALUE_SZ 20
 void addInputScalar(ValueSource const& value_src, std::string const& label, double scale = 1, double offset = 0) {
     if (std::get_if<ReadWriteFnCustomStr>(&value_src)) {
         // Scale text to fit
@@ -122,8 +127,15 @@ void addInputScalar(ValueSource const& value_src, std::string const& label, doub
                                    | ImGuiInputTextFlags_CharsScientific
                                    | ImGuiInputTextFlags_CallbackAlways;
     double scaled_value = getSourceValue(value_src) * scale + offset;
-    char value[20];
+    char value[DBGGUI_ADD_INP_SCALAR_VALUE_SZ];
+#if defined(_WIN32)
     strcpy_s(value, numberAsStr(scaled_value).c_str());
+#else
+    strncpy(value, numberAsStr(scaled_value).c_str(), DBGGUI_ADD_INP_SCALAR_VALUE_SZ);
+    if (value[DBGGUI_ADD_INP_SCALAR_VALUE_SZ - 1] != '\0') {
+        value[0] = '\0';
+    }
+#endif
     ImGui::SetNextItemWidth(-FLT_MIN);
     static ImGuiKey pressed_number = ImGuiKey_None;
     if (ImGui::InputText(label.c_str(), value, sizeof(value), edit_flags, setCursorOnFirstNumberPress, (void*)&pressed_number)) {
@@ -1015,7 +1027,14 @@ void DbgGui::showSymbolsWindow() {
                     bool open = ImGui::TreeNodeEx(symbol_name.c_str());
                     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
                         static char symbol_name_buffer[MAX_NAME_LENGTH];
+#if defined(_WIN32)
                         strcpy_s(symbol_name_buffer, sym->getFullName().data());
+#else
+                        strncpy(symbol_name_buffer, sym->getFullName().data(), MAX_NAME_LENGTH);
+                        if (symbol_name_buffer[MAX_NAME_LENGTH - 1] != '\0') {
+                            symbol_name_buffer[0] = '\0';
+                        }
+#endif
                         ImGui::SetDragDropPayload("OBJECT_SYMBOL", &symbol_name_buffer, sizeof(symbol_name_buffer));
                         ImGui::Text("Drag to custom window to add all children");
                         ImGui::EndDragDropSource();
