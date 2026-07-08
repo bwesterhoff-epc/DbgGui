@@ -23,8 +23,10 @@
 #pragma once
 
 #include "cvconst.h"
-#include <Windows.h>
-#include <DbgHelp.h>
+#if defined(_WIN32)
+#  include <Windows.h>
+#  include <DbgHelp.h>
+#endif
 #include <memory>
 #include <string>
 #include <vector>
@@ -34,6 +36,7 @@
 using MemoryAddress = uint64_t;
 inline constexpr int NO_VALUE = -1;
 
+#if defined(_WIN32)
 struct SymbolInfo {
     SymbolInfo(){};
     SymbolInfo(SYMBOL_INFO* symbol)
@@ -85,3 +88,8 @@ void to_json(nlohmann::json& j, RawSymbol const& sym);
 void saveSymbolsToJson(std::string const& filename,
                        std::vector<std::unique_ptr<RawSymbol>> const& symbols,
                        bool omit_names);
+#else
+// Full RawSymbol/SymbolInfo definitions are Windows-only (DbgHelp/PDB). Forward-declare
+// RawSymbol so cross-platform headers (variant_symbol.h) can use RawSymbol* on Linux.
+struct RawSymbol;
+#endif // defined(_WIN32)

@@ -60,8 +60,11 @@ imgui_src = files([
     'src/imgui/implot/implot_items.cpp',
     'src/imgui/implot/implot_items.cpp',
     'src/nativefiledialog/nfd_common.c',
-    'src/nativefiledialog/nfd_win.cpp',
 ])
+# Native file dialog: the Win32 backend is Windows-only (a Linux port would add an nfd_gtk/portal backend).
+if host_machine.system() == 'windows'
+    imgui_src += files('src/nativefiledialog/nfd_win.cpp')
+endif
 inc = []
 inc += include_directories(
     'src/imgui',
@@ -79,16 +82,24 @@ imgui_lib = static_library('imgui',
     override_options : override_options,
 )
 
-lib_symbols = static_library('symbols',
-    sources : [
-        'src/str_helpers.cpp',
-        'src/symbols/arithmetic_symbol.cpp',
+symbols_src = [
+    'src/str_helpers.cpp',
+    'src/symbols/arithmetic_symbol.cpp',
+    'src/symbols/global_snapshot.cpp',
+]
+# The DbgHelp/PDB symbol engine is Windows-only; these TUs are excluded from the build
+# on other platforms (their headers are #ifdef-guarded so lib_gui still compiles).
+if host_machine.system() == 'windows'
+    symbols_src += [
         'src/symbols/dbghelp_symbols_lookup.cpp',
-        'src/symbols/global_snapshot.cpp',
         'src/symbols/raw_symbol.cpp',
         'src/symbols/symbol_helpers.cpp',
         'src/symbols/variant_symbol.cpp',
-    ],
+    ]
+endif
+
+lib_symbols = static_library('symbols',
+    sources : symbols_src,
     dependencies : deps,
     include_directories : ['include', 'src'],
     override_options : override_options,

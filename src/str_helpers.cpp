@@ -21,7 +21,11 @@
 // SOFTWARE.
 
 #include "str_helpers.h"
-#include <windows.h>
+#if defined(_WIN32)
+#  include <windows.h>
+#else
+#  include <fstream>
+#endif
 #include <format>
 #include <sstream>
 #include <iomanip>
@@ -29,6 +33,7 @@
 
 namespace str {
 
+#if defined(_WIN32)
 std::expected<std::string, std::string> str::readFile(const std::string& filename) {
     HANDLE file_handle = CreateFileA(
       filename.c_str(),
@@ -73,6 +78,18 @@ std::expected<std::string, std::string> str::readFile(const std::string& filenam
 
     return result;
 }
+#else
+// Portable fallback for the DbgGui Linux port (the Win32 memory-mapped path above is unavailable).
+std::expected<std::string, std::string> str::readFile(const std::string& filename) {
+    std::ifstream file(filename, std::ios::binary);
+    if (!file) {
+        return std::unexpected(std::format("Error opening file: {}", filename));
+    }
+    std::ostringstream ss;
+    ss << file.rdbuf();
+    return ss.str();
+}
+#endif // defined(_WIN32)
 
 std::vector<std::string_view> str::splitSv(const std::string& s, char delim, int expected_column_count) {
     std::vector<std::string_view> elems;

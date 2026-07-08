@@ -27,9 +27,11 @@
 #include "symbols/fts_fuzzy_match.h"
 #pragma warning(pop)
 
+#if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include "resource.h"
+#endif
 
 #include "csvplot.h"
 #include "themes.h"
@@ -178,7 +180,8 @@ CsvPlotter::CsvPlotter(std::vector<std::string> files,
     glfwSwapInterval(1);
     glfwSetWindowPos(m_window, 0, 0);
 
-    // Load icon
+    // Load icon (embedded as a Win32 resource; skipped on non-Windows)
+#if defined(_WIN32)
     HRSRC resource_handle = FindResource(nullptr, MAKEINTRESOURCEA(ICON_PNG), "PNG");
     HGLOBAL resource_memory_handle = LoadResource(nullptr, resource_handle);
     size_t size_bytes = SizeofResource(nullptr, resource_handle);
@@ -186,6 +189,7 @@ CsvPlotter::CsvPlotter(std::vector<std::string> files,
     GLFWimage image;
     image.pixels = stbi_load_from_memory((stbi_uc*)resource_buffer, (int)size_bytes, &image.width, &image.height, 0, STBI_rgb_alpha);
     glfwSetWindowIcon(m_window, 1, &image);
+#endif
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -646,12 +650,16 @@ void CsvPlotter::showSignalWindow() {
         if (ImGui::InputText("Config", config_buffer, IM_ARRAYSIZE(config_buffer), ImGuiInputTextFlags_EnterReturnsTrue)) {
             for (std::string const& path : openDialogMultiple()) {
                 // Call the current process again with the config and file path
+#if defined(_WIN32)
                 char exe_path[MAX_PATH] = {0};
                 if (GetModuleFileNameA(NULL, exe_path, MAX_PATH) == 0) {
                     m_error_message = "Failed to get executable path";
                     continue;
                 }
                 std::string exe = std::filesystem::path(exe_path).string();
+#else
+                std::string exe = std::filesystem::read_symlink("/proc/self/exe").string();
+#endif
                 std::string command = std::format("{} --image \"{}.png\" --files \"{}\" {}",
                                                   exe,
                                                   path,

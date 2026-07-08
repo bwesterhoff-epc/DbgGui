@@ -22,8 +22,10 @@
 
 #include "themes.h"
 
-#define GLFW_EXPOSE_NATIVE_WIN32
-#include <GLFW/glfw3native.h>
+#if defined(_WIN32)
+#  define GLFW_EXPOSE_NATIVE_WIN32
+#  include <GLFW/glfw3native.h>
+#endif
 #include "imgui.h"
 #include "implot.h"
 #include "magic_enum.hpp"
@@ -86,6 +88,7 @@ void setTheme(Theme theme, GLFWwindow* window) {
 }
 
 void setDarkTitleBar(GLFWwindow* window) {
+#if defined(_WIN32)
     // https://github.com/ysc3839/win32-darkmode/blob/cc26549b65b25d6f3168a80238792545bd401271/win32-darkmode/DarkMode.h#L107-L123
     // https://gaellalire.fr/gitlab/vestige/vestige/-/commit/a069f425efc11fd078bb05087fb8ce4e37665a55
     // https://github.com/mintty/wsltty/issues/157
@@ -143,6 +146,9 @@ void setDarkTitleBar(GLFWwindow* window) {
     BOOL dark = TRUE;
     WINDOWCOMPOSITIONATTRIBDATA data = {WCA_USEDARKMODECOLORS, &dark, sizeof(dark)};
     (*fnSetWindowCompositionAttribute)(hWnd, &data);
+#else
+    (void)window; // Dark title-bar theming is Windows-only; no-op elsewhere.
+#endif
 }
 
 void setTheme(Theme theme) {

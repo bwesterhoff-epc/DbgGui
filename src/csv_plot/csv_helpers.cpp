@@ -26,7 +26,9 @@
 #include <fstream>
 #include <iostream>
 #include <iomanip>
-#include <windows.h>
+#if defined(_WIN32)
+#  include <windows.h>
+#endif
 
 template <typename T>
 T inline min(T a, T b) {
