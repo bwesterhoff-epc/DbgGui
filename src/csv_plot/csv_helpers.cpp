@@ -28,6 +28,8 @@
 #include <iomanip>
 #if defined(_WIN32)
 #  include <windows.h>
+#else
+#  include <cmath>
 #endif
 
 template <typename T>

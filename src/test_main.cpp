@@ -25,6 +25,10 @@
 #include <thread>
 #include "DbgGui/global_snapshot.h"
 
+#if !defined(_WIN32)
+#  include <cmath>
+#endif
+
 struct Vector_ABC {
     double a;
     double b;

@@ -99,7 +99,11 @@ void DbgGui::synchronizeSpeed() {
 
         auto now = std::chrono::system_clock::now();
         auto real_time_us = std::chrono::duration_cast<microseconds>(now - last_real_timestamp).count();
+#if defined(_WIN32)
         real_time_us = std::max(real_time_us, 1ll);
+#else
+        real_time_us = std::max(real_time_us, 1l);
+#endif
         double real_time_s = real_time_us * 1e-6;
         last_real_timestamp = now;
 
@@ -314,7 +318,11 @@ void DbgGui::restoreScalarSettings(Scalar* scalar) {
             scalar->setScaleStr(scale);
             std::string offset = scalar_data["offset"];
             scalar->setOffsetStr(offset);
+#if defined(_WIN32)
             scalar->alias = scalar_data["alias"];
+#else
+            scalar->alias = scalar_data["alias"].get<std::string>();
+#endif
             scalar->alias_and_group = scalar->alias + " (" + scalar->group + ")";
             break;
         }

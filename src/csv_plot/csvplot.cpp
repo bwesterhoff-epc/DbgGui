@@ -329,7 +329,11 @@ void CsvPlotter::loadPreviousSessionSettings() {
                     double value = scale.value();
                     m_signal_scales[scale.key()] = std::format("{:g}", value);
                 } else {
+#if defined(_WIN32)
                     m_signal_scales[scale.key()] = scale.value();
+#else
+                    m_signal_scales[scale.key()] = scale.value().get<std::string>();
+#endif
                 }
             }
             m_signals_window_width = settings["window"]["signals_window_width"];
@@ -688,7 +692,11 @@ void CsvPlotter::showSignalWindow() {
         // in case it is still being written
         if (std::filesystem::exists(file->name)) {
             auto last_write_time = std::filesystem::last_write_time(file->name);
+#if defined(_WIN32)
             auto write_time_plus_2s = std::chrono::clock_cast<std::chrono::system_clock>(last_write_time) + std::chrono::seconds(2);
+#else
+            auto write_time_plus_2s = std::chrono::file_clock::to_sys(last_write_time) + std::chrono::seconds(2);
+#endif
             auto now = std::chrono::system_clock::now();
 
             if (last_write_time != file->write_time

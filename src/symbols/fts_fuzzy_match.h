@@ -85,7 +85,13 @@ namespace fts {
         return fuzzy_match(pattern, str, outScore, matches, sizeof(matches));
     }
 
+#if defined(_WIN32)
     static bool fuzzy_match(char const * pattern, char const * str, int & outScore, uint8_t * matches, int maxMatches) {
+#else
+    // GCC rejects a `static` definition of a symbol previously declared extern (via public access to `namespace fts`);
+    // keep the public (extern) linkage to match the declaration.
+    bool fuzzy_match(char const * pattern, char const * str, int & outScore, uint8_t * matches, int maxMatches) {
+#endif
         int recursionCount = 0;
         int recursionLimit = 10;
 

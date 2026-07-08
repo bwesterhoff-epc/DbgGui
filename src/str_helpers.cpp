@@ -24,6 +24,7 @@
 #if defined(_WIN32)
 #  include <windows.h>
 #else
+#  include <cmath>
 #  include <fstream>
 #endif
 #include <format>
@@ -80,7 +81,7 @@ std::expected<std::string, std::string> str::readFile(const std::string& filenam
 }
 #else
 // Portable fallback for the DbgGui Linux port (the Win32 memory-mapped path above is unavailable).
-std::expected<std::string, std::string> str::readFile(const std::string& filename) {
+std::expected<std::string, std::string> readFile(const std::string& filename) {
     std::ifstream file(filename, std::ios::binary);
     if (!file) {
         return std::unexpected(std::format("Error opening file: {}", filename));
@@ -91,7 +92,11 @@ std::expected<std::string, std::string> str::readFile(const std::string& filenam
 }
 #endif // defined(_WIN32)
 
+#if defined(_WIN32)
 std::vector<std::string_view> str::splitSv(const std::string& s, char delim, int expected_column_count) {
+#else
+std::vector<std::string_view> splitSv(const std::string& s, char delim, int expected_column_count) {
+#endif
     std::vector<std::string_view> elems;
     elems.reserve(expected_column_count);
     int32_t pos_start = 0;
@@ -108,7 +113,11 @@ std::vector<std::string_view> str::splitSv(const std::string& s, char delim, int
     return elems;
 }
 
+#if defined(_WIN32)
 std::vector<std::string> str::split(const std::string& s, char delim) {
+#else
+std::vector<std::string> split(const std::string& s, char delim) {
+#endif
     std::vector<std::string> elems;
     std::istringstream iss(s);
     std::string item;
@@ -118,7 +127,11 @@ std::vector<std::string> str::split(const std::string& s, char delim) {
     return elems;
 }
 
+#if defined(_WIN32)
 std::string str::replaceAll(
+#else
+std::string replaceAll(
+#endif
   const std::string& str,    // where to work
   const std::string& find,   // substitute 'find'
   const std::string& replace // by 'replace'
@@ -147,19 +160,31 @@ std::string removeWhitespace(std::string_view str) {
     return result;
 }
 
+#if defined(_WIN32)
 std::string& str::ltrim(std::string& str) {
+#else
+std::string& ltrim(std::string& str) {
+#endif
     auto it2 = std::find_if(str.begin(), str.end(), [](char ch) { return !std::isspace<char>(ch, std::locale::classic()); });
     str.erase(str.begin(), it2);
     return str;
 }
 
+#if defined(_WIN32)
 std::string& str::rtrim(std::string& str) {
+#else
+std::string& rtrim(std::string& str) {
+#endif
     auto it1 = std::find_if(str.rbegin(), str.rend(), [](char ch) { return !std::isspace<char>(ch, std::locale::classic()); });
     str.erase(it1.base(), str.end());
     return str;
 }
 
+#if defined(_WIN32)
 std::string& str::trim(std::string& str) {
+#else
+std::string& trim(std::string& str) {
+#endif
     return ltrim(rtrim(str));
 }
 
@@ -285,7 +310,11 @@ static double evaluateExpression(std::istringstream& iss) {
     }
 }
 
+#if defined(_WIN32)
 std::expected<double, std::string> str::evaluateExpression(std::string expression) {
+#else
+std::expected<double, std::string> evaluateExpression(std::string expression) {
+#endif
     // Remove whitespace
     expression.erase(std::remove_if(expression.begin(), expression.end(), isspace), expression.end());
     // Replace PI with its numerical value

@@ -22,6 +22,10 @@
 
 #pragma once
 
+#if !defined(_WIN32)
+#  include <cmath>
+#endif
+
 template <size_t N>
 class MovingAverage {
   public:
