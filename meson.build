@@ -1,8 +1,7 @@
 project('DbgGui', ['cpp', 'c'],
     meson_version: '>=1.1.0',
     default_options : [
-        'b_vscrt=md',
-        'cpp_std=c++latest',
+        'cpp_std=c++23',
         'c_std=c17',
         'warning_level=3'
     ]
@@ -13,7 +12,6 @@ add_project_arguments([
         '-D_DISABLE_CONSTEXPR_MUTEX_CONSTRUCTOR',
         '-DNOMINMAX',
         '-DJSON_DIAGNOSTICS=1',
-        '-Zc:preprocessor',
     ], language : ['c', 'cpp'])
 
 cpp = meson.get_compiler('cpp')
@@ -38,7 +36,7 @@ deps = [
     dependency('glfw3'),
     dependency('kissfft-float'),
     dependency('cxxopts'),
-    cpp.find_library('dbghelp'),
+    cpp.find_library('dbghelp', required : false),
 ]
 
 imgui_src = files([
@@ -137,13 +135,17 @@ version_header = vcs_tag(
 )
 
 
-csv_plotter_icon = windows.compile_resources('src/csv_plot/icon.rc',
-    depend_files : [
-        'src/csv_plot/csv_plotter.png',
-        'src/csv_plot/csv_plotter.ico',
-        'src/csv_plot/resource.h'
-    ],
-)
+if host_machine.system() == 'windows'
+    csv_plotter_icon = windows.compile_resources('src/csv_plot/icon.rc',
+        depend_files : [
+            'src/csv_plot/csv_plotter.png',
+            'src/csv_plot/csv_plotter.ico',
+            'src/csv_plot/resource.h'
+        ],
+    )
+else
+    csv_plotter_icon = []
+endif
 
 csv_plotter = executable('csv_plotter',
     sources : [
