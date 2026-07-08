@@ -86,7 +86,12 @@ void DbgGui::synchronizeSpeed() {
     static double last_timestamp = m_sample_timestamp;
     static std::future<void> tick;
 
+#if defined(_WIN32)
     if (m_sample_timestamp > m_next_sync_timestamp || (tick.valid() && tick._Is_ready())) {
+#else
+    if (m_sample_timestamp > m_next_sync_timestamp
+        || (tick.valid() && tick.wait_for(std::chrono::seconds(0)) == std::future_status::ready)) {
+#endif
         // Wait until next tick
         if (tick.valid()) {
             tick.wait();
