@@ -64,6 +64,8 @@ imgui_src = files([
 # Native file dialog: the Win32 backend is Windows-only (a Linux port would add an nfd_gtk/portal backend).
 if host_machine.system() == 'windows'
     imgui_src += files('src/nativefiledialog/nfd_win.cpp')
+else
+    imgui_src += files('src/nativefiledialog/nfd_stub.c')
 endif
 inc = []
 inc += include_directories(
@@ -96,6 +98,8 @@ if host_machine.system() == 'windows'
         'src/symbols/symbol_helpers.cpp',
         'src/symbols/variant_symbol.cpp',
     ]
+else
+    symbols_src += ['src/symbols/symbols_stub.cpp']
 endif
 
 lib_symbols = static_library('symbols',

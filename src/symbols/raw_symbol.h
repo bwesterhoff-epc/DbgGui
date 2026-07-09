@@ -89,7 +89,8 @@ void saveSymbolsToJson(std::string const& filename,
                        std::vector<std::unique_ptr<RawSymbol>> const& symbols,
                        bool omit_names);
 #else
-// Full RawSymbol/SymbolInfo definitions are Windows-only (DbgHelp/PDB). Forward-declare
-// RawSymbol so cross-platform headers (variant_symbol.h) can use RawSymbol* on Linux.
-struct RawSymbol;
+// The full RawSymbol/SymbolInfo definitions are Windows-only (DbgHelp/PDB). On other platforms
+// provide a complete empty type: nothing accesses its members, but it must be complete so that
+// std::unique_ptr<RawSymbol> members (in DbgHelpSymbols) can be destroyed.
+struct RawSymbol {};
 #endif // defined(_WIN32)
