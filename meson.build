@@ -38,6 +38,10 @@ deps = [
     dependency('cxxopts'),
     cpp.find_library('dbghelp', required : false),
 ]
+# GTK3 backs the native file dialog on Linux (src/nativefiledialog/nfd_gtk.c).
+if host_machine.system() == 'linux'
+    deps += dependency('gtk+-3.0')
+endif
 
 imgui_src = files([
     'src/imgui/calibri.cpp',
@@ -61,9 +65,11 @@ imgui_src = files([
     'src/imgui/implot/implot_items.cpp',
     'src/nativefiledialog/nfd_common.c',
 ])
-# Native file dialog: the Win32 backend is Windows-only (a Linux port would add an nfd_gtk/portal backend).
+# Native file dialog: Win32 backend on Windows, GTK3 backend on Linux, no-op stub elsewhere.
 if host_machine.system() == 'windows'
     imgui_src += files('src/nativefiledialog/nfd_win.cpp')
+elif host_machine.system() == 'linux'
+    imgui_src += files('src/nativefiledialog/nfd_gtk.c')
 else
     imgui_src += files('src/nativefiledialog/nfd_stub.c')
 endif
