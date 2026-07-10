@@ -106,7 +106,8 @@ class DbgGui {
     void showVectorPlots();
     void showSpectrumPlots();
     void showCustomSignalCreator();
-    void loadPreviousSessionSettings();
+    bool loadPreviousSessionSettings();
+    void buildDefaultLayout();
     void updateSavedSettings();
     void setInitialFocus();
     void synchronizeSpeed();

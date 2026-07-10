@@ -63,6 +63,11 @@ static void glfw_error_callback(int error, const char* description) {
     fprintf(stderr, "Glfw Error %d: %s\n", error, description);
 }
 
+// Wayland has no absolute window-position API; provide common check to squelch spurious "errors"
+static bool platformSupportsWindowPos() {
+    return glfwGetPlatform() != GLFW_PLATFORM_WAYLAND;
+}
+
 DbgGui::DbgGui(double sampling_time)
     : m_sampling_time(sampling_time),
       m_dbghelp_symbols(DbgHelpSymbols::getSymbolsFromPdb()) {
@@ -184,7 +189,9 @@ void DbgGui::updateLoop() {
         std::abort();
     glfwMakeContextCurrent(m_window);
     glfwSwapInterval(1);
-    glfwSetWindowPos(m_window, 0, 0);
+    if (platformSupportsWindowPos()) {
+        glfwSetWindowPos(m_window, 0, 0);
+    }
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -199,7 +206,13 @@ void DbgGui::updateLoop() {
     ImGui_ImplGlfw_InitForOpenGL(m_window, true);
     ImGui_ImplOpenGL3_Init(glsl_version);
 
-    loadPreviousSessionSettings();
+    bool layout_restored = loadPreviousSessionSettings();
+    if (!layout_restored) {
+        // No prior layout on disk. Mark ImGui's settings system as "loaded" (else first render will assert) and
+        // inflate the default layout
+        ImGui::LoadIniSettingsFromMemory("");
+        buildDefaultLayout();
+    }
 
     extern unsigned int calibri_compressed_size;
     extern unsigned int calibri_compressed_data[];
@@ -369,7 +382,45 @@ void DbgGui::restoreScalarSettings(Scalar* scalar) {
     })
 }
 
-void DbgGui::loadPreviousSessionSettings() {
+void DbgGui::buildDefaultLayout() {
+    // The dockspace id must match the one DockSpaceOverViewport(0, main_viewport) submits each frame:
+    // GetID("DockSpace") evaluated inside the host window "DockSpaceViewport_<viewportId>". Compute it
+    // with ImGui's own ImHashStr so it stays correct without a hard-coded constant. The root node is
+    // created WITHOUT the DockSpace flag: the flagged path routes through DockSpace(), which needs an
+    // active frame and a current window. DockSpaceOverViewport() adopts this node on the first frame
+    // and sets the DockSpace flag itself, so building it here (before the render loop) is safe.
+    char host_label[32];
+    ImFormatString(host_label, IM_ARRAYSIZE(host_label), "DockSpaceViewport_%08X", ImGui::GetMainViewport()->ID);
+    const ImGuiID dockspace_id = ImHashStr("DockSpace", 0, ImHashStr(host_label));
+
+    ImGui::DockBuilderRemoveNode(dockspace_id);
+    ImGui::DockBuilderAddNode(dockspace_id);
+    // Splits are ratio-based; the concrete size only seeds SizeRef and is re-fit to the viewport on
+    // the first frame. Use the created window size so the initial proportions are sensible.
+    int w = 0, h = 0;
+    glfwGetWindowSize(m_window, &w, &h);
+    ImGui::DockBuilderSetNodeSize(dockspace_id, ImVec2(float(w), float(h)));
+
+    // Narrow column on the left for the signal browsers; the remainder stays as the central node
+    // where plots open. Mark it ImGuiDockNodeFlags_CentralNode so it stays visible while empty --
+    // an empty non-central leaf is merged away, which would collapse the column back to full width.
+    ImGuiID central = 0;
+    ImGuiID left    = ImGui::DockBuilderSplitNode(dockspace_id, ImGuiDir_Left, 0.20f, nullptr, &central);
+    if (ImGuiDockNode* central_node = ImGui::DockBuilderGetNode(central)) {
+        central_node->SetLocalFlags(central_node->LocalFlags | ImGuiDockNodeFlags_CentralNode);
+    }
+    // Split the left column into an upper and lower half.
+    ImGuiID bottom  = 0;
+    ImGuiID top     = ImGui::DockBuilderSplitNode(left, ImGuiDir_Up, 0.50f, nullptr, &bottom);
+
+    ImGui::DockBuilderDockWindow("Scalars", top);
+    ImGui::DockBuilderDockWindow("Vectors", top);
+    ImGui::DockBuilderDockWindow("Symbols", bottom);
+    ImGui::DockBuilderDockWindow("Log", bottom);
+    ImGui::DockBuilderFinish(dockspace_id);
+}
+
+bool DbgGui::loadPreviousSessionSettings() {
     m_initial_focus_set = false;
     std::string settings_dir = std::getenv(USER_SETTINGS_LOCATION.c_str()) + std::string("/.dbg_gui/");
     std::string settings_path = settings_dir + "settings.json";
@@ -378,14 +429,20 @@ void DbgGui::loadPreviousSessionSettings() {
         m_last_settings_write_time = std::filesystem::last_write_time(settings_path);
         TRY(m_settings = nlohmann::json::parse(f);
             m_settings_saved = m_settings;)
+    }
 
-        if (m_settings.contains("layout")) {
-            std::string layout = m_settings["layout"];
-            ImGui::LoadIniSettingsFromMemory(layout.data());
-        } else {
-            ImGui::LoadIniSettingsFromDisk((settings_dir + "imgui.ini").c_str());
-        }
+    // Restore the window layout from the previous session.
+    bool layout_restored = false;
+    if (m_settings.contains("layout")) {
+        std::string layout = m_settings["layout"];
+        ImGui::LoadIniSettingsFromMemory(layout.data());
+        layout_restored = true;
+    } else if (std::filesystem::exists(settings_dir + "imgui.ini")) {
+        ImGui::LoadIniSettingsFromDisk((settings_dir + "imgui.ini").c_str());
+        layout_restored = true;
+    }
 
+    if (f.is_open()) {
         m_options.fromJson(m_settings["options"]);
         setTheme(m_options.theme, m_window);
 
@@ -396,7 +453,9 @@ void DbgGui::loadPreviousSessionSettings() {
             m_sampler.setBufferSize(m_options.sampling_buffer_size);
             TRY(int xpos = std::max(0, int(m_settings["window"]["xpos"]));
                 int ypos = std::max(0, int(m_settings["window"]["ypos"]));
-                glfwSetWindowPos(m_window, xpos, ypos);)
+                if (platformSupportsWindowPos()) {
+                    glfwSetWindowPos(m_window, xpos, ypos);
+                })
         }
         TRY(glfwSetWindowSize(m_window, m_settings["window"]["width"], m_settings["window"]["height"]);)
 
@@ -549,6 +608,7 @@ void DbgGui::loadPreviousSessionSettings() {
         )
     }
     f.close();
+    return layout_restored;
 }
 
 void DbgGui::updateSavedSettings() {
@@ -599,8 +659,10 @@ void DbgGui::updateSavedSettings() {
 
     int width, height;
     glfwGetWindowSize(m_window, &width, &height);
-    int xpos, ypos;
-    glfwGetWindowPos(m_window, &xpos, &ypos);
+    int xpos = 0, ypos = 0;
+    if (platformSupportsWindowPos()) {
+        glfwGetWindowPos(m_window, &xpos, &ypos);
+    }
     if (width == 0 || height == 0) {
         return;
     }
