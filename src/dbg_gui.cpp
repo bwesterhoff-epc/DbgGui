@@ -39,11 +39,6 @@
 #include <nlohmann/json.hpp>
 #include <sstream>
 
-#ifdef _WIN32
-constexpr std::string USER_SETTINGS_LOCATION = "USERPROFILE";
-#else
-constexpr std::string USER_SETTINGS_LOCATION = "HOME";
-#endif
 constexpr int SETTINGS_CHECK_INTERVAL_MS = 500;
 
 uint64_t hash(const std::string& str) {

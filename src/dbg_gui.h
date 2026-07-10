@@ -45,6 +45,13 @@ inline constexpr ImVec4 COLOR_WHITE = ImVec4(1, 1, 1, 1);
 inline constexpr int32_t MIN_FONT_SIZE = 8;
 inline constexpr int32_t MAX_FONT_SIZE = 100;
 
+// Environment variable naming the user's home directory, under which settings live in .dbg_gui/.
+#ifdef _WIN32
+inline constexpr std::string USER_SETTINGS_LOCATION = "USERPROFILE";
+#else
+inline constexpr std::string USER_SETTINGS_LOCATION = "HOME";
+#endif
+
 namespace str {
 inline constexpr const char* ADD_SCALAR_PLOT = "Add scalar plot";
 inline constexpr const char* ADD_VECTOR_PLOT = "Add vector plot";
