@@ -1160,10 +1160,17 @@ void DbgGui::showScriptWindow() {
         if (ImGui::Button("Run")) {
             m_error_message = script_window.startScript(m_plot_timestamp, m_scalars);
         }
+        // Right-click the Run button to toggle the editor
         if (ImGui::BeginPopupContextItem("Run_context_menu")) {
-            // Toggling the text edit window will cause it reapper if it's hidden behind other windows
-            script_window.text_edit_open = !script_window.text_edit_open;
+            if (ImGui::MenuItem(script_window.text_edit_open ? "Hide editor" : "Edit script")) {
+                script_window.text_edit_open = !script_window.text_edit_open;
+            }
             ImGui::EndPopup();
+        }
+        ImGui::SameLine();
+        // Same as Right Click Run -> Edit Script but much more obvious for new users
+        if (ImGui::Button("Edit")) {
+            script_window.text_edit_open = !script_window.text_edit_open;
         }
         ImGui::SameLine();
         ImGui::Checkbox("Loop", &script_window.loop);
