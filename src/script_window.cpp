@@ -165,7 +165,9 @@ std::string ScriptWindow::startScript(double timestamp, std::vector<std::unique_
         }
         prev_time = op.time;
     }
-    m_idx = 0;
+
+    // Only enter the running state if there is at least one operation
+    m_idx = m_operations.empty() ? -1 : 0;
 
     return "";
 }
@@ -192,7 +194,7 @@ void ScriptWindow::stopScript() {
 }
 
 int ScriptWindow::currentLine() {
-    if (m_idx >= 0) {
+    if (m_idx >= 0 && m_idx < m_operations.size()) {
         return m_operations[m_idx].line;
     }
     return 0;
