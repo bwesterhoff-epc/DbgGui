@@ -25,6 +25,7 @@
 #include <iostream>
 #include <cassert>
 #include <map>
+#include <unordered_map>
 #include <Psapi.h>
 #include <fstream>
 #include <format>
@@ -290,4 +291,31 @@ std::string getModuleName(ULONG64 module_base) {
 
 std::string readFile(std::string const& filename) {
     return (std::stringstream() << std::ifstream(filename).rdbuf()).str();
+}
+
+std::string symbolNameForAddress(MemoryAddress address) {
+    if (address == 0) {
+        return UNKNOWN_SYMBOL_NAME;
+    }
+    // Cache because constantly reinitializing DbgHelp is slow.
+    static std::unordered_map<MemoryAddress, std::string> symbol_addresses;
+    auto it = symbol_addresses.find(address);
+    if (it != symbol_addresses.end()) {
+        return it->second;
+    }
+
+    ScopedSymbolHandler scoped_symbol_handler;
+    auto sym = getSymbolFromAddress(address);
+    std::string name = UNKNOWN_SYMBOL_NAME;
+    if (sym) {
+        name = sym->info.Name;
+        size_t decoration_offset = name.find("?");
+        if (decoration_offset != name.npos) {
+            std::string decorated_name = name.substr(decoration_offset);
+            decorated_name.pop_back(); // Remove trailing ")"
+            name = getUndecoratedSymbolName(decorated_name);
+        }
+        symbol_addresses[address] = name;
+    }
+    return name;
 }

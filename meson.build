@@ -94,16 +94,25 @@ symbols_src = [
     'src/str_helpers.cpp',
     'src/symbols/arithmetic_symbol.cpp',
 ]
-# The DbgHelp/PDB symbol engine is Windows-only; these TUs are excluded from the build
-# on other platforms (their headers are #ifdef-guarded so lib_gui still compiles).
+# The symbol engine populates a shared VariantSymbol tree. symbols_common.cpp holds the
+# platform-agnostic query helpers; the population layer is DbgHelp/PDB on Windows and ELF/DWARF
+# (libdw) on Linux. Other platforms fall back to a stub so lib_gui still builds.
 if host_machine.system() == 'windows'
     symbols_src += [
+        'src/symbols/symbols_common.cpp',
         'src/symbols/dbghelp_symbols_lookup.cpp',
         'src/symbols/global_snapshot.cpp',
         'src/symbols/raw_symbol.cpp',
         'src/symbols/symbol_helpers.cpp',
         'src/symbols/variant_symbol.cpp',
     ]
+elif host_machine.system() == 'linux'
+    symbols_src += [
+        'src/symbols/symbols_common.cpp',
+        'src/symbols/dwarf_symbols_lookup.cpp',
+        'src/symbols/variant_symbol.cpp',
+    ]
+    deps += dependency('libdw')
 else
     symbols_src += ['src/symbols/symbols_stub.cpp']
 endif

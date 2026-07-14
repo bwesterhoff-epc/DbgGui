@@ -36,6 +36,12 @@
 using MemoryAddress = uint64_t;
 inline constexpr int NO_VALUE = -1;
 
+// Placeholder returned when an address cannot be resolved to a symbol name.
+inline constexpr char UNKNOWN_SYMBOL_NAME[] = "??";
+
+// Best-effort human-readable name for an arbitrary runtime address (e.g. a pointer's target).
+std::string symbolNameForAddress(MemoryAddress address);
+
 #if defined(_WIN32)
 struct SymbolInfo {
     SymbolInfo(){};
@@ -89,8 +95,21 @@ void saveSymbolsToJson(std::string const& filename,
                        std::vector<std::unique_ptr<RawSymbol>> const& symbols,
                        bool omit_names);
 #else
-// The full RawSymbol/SymbolInfo definitions are Windows-only (DbgHelp/PDB). On other platforms
-// provide a complete empty type: nothing accesses its members, but it must be complete so that
-// std::unique_ptr<RawSymbol> members (in DbgHelpSymbols) can be destroyed.
-struct RawSymbol {};
+struct SymbolInfo {
+    uint32_t      Size    = 0; // size of the symbol in bytes
+    uint64_t      Value   = 0; // enumerator value (enum members)
+    MemoryAddress Address = 0; // runtime address (link-time address + module load offset)
+    std::string   Name    = "";
+};
+
+struct RawSymbol {
+    SymbolInfo info;
+    SymTagEnum tag                 = SymTagNull;
+    uint32_t   offset_to_parent    = 0;
+    uint32_t   array_element_count = 0;
+    BasicType  basic_type          = BasicType::btNoType;
+    int        bitfield_position   = -1;
+    // Children/members of the symbol
+    std::vector<std::unique_ptr<RawSymbol>> children;
+};
 #endif // defined(_WIN32)

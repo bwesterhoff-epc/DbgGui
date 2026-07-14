@@ -21,11 +21,14 @@
 // SOFTWARE.
 
 #include "variant_symbol.h"
-#include "symbol_helpers.h"
+#include "raw_symbol.h"
 #include <cassert>
 #include <numeric>
 #include <format>
+#include <cstdint>
+#if defined(_WIN32)
 #include <processthreadsapi.h>
+#endif
 
 #if !defined(DBGHELP_MAX_ARRAY_ELEMENT_COUNT)
 #define DBGHELP_MAX_ARRAY_ELEMENT_COUNT 10000
@@ -130,19 +133,12 @@ VariantSymbol* VariantSymbol::getPointedSymbol() const {
 }
 
 void VariantSymbol::setPointedAddress(MemoryAddress address) {
-#if _WIN64
-    *(ULONG64*)m_address = address;
-#else
-    *(DWORD*)m_address = (DWORD)address;
-#endif
+    // uintptr_t matches the native pointer width (ULONG64 on Win64/Linux-x64, DWORD on 32-bit).
+    *(uintptr_t*)m_address = (uintptr_t)address;
 }
 
 void VariantSymbol::setPointedSymbol(VariantSymbol* symbol) {
-#if _WIN64
-    *(ULONG64*)m_address = symbol->getAddress();
-#else
-    *(DWORD*)m_address = (DWORD)symbol->getAddress();
-#endif
+    *(uintptr_t*)m_address = (uintptr_t)symbol->getAddress();
 }
 
 void VariantSymbol::write(double value) {
@@ -210,29 +206,9 @@ std::string VariantSymbol::valueAsStr() const {
                 // Return "name (value)"
                 return symbol->getFullName() + " (" + symbol->valueAsStr() + ")";
             }
-
-            // Try find name just a name with DbgHelp API
-            // Cache symbols because constantly reinitializing DbgHelp is slow
-            static std::unordered_map<MemoryAddress, std::string> symbol_addresses;
-            auto it = symbol_addresses.find(pointed_address);
-            if (it != symbol_addresses.end()) {
-                return it->second;
-            }
-
-            ScopedSymbolHandler scoped_symbol_handler;
-            auto sym = getSymbolFromAddress(pointed_address);
-            std::string name = "??";
-            if (sym) {
-                name = sym->info.Name;
-                size_t decoration_offset = name.find("?");
-                if (decoration_offset != name.npos) {
-                    std::string decorated_name = name.substr(decoration_offset);
-                    decorated_name.pop_back(); // Remove trailing ")"
-                    name = getUndecoratedSymbolName(decorated_name);
-                }
-                symbol_addresses[pointed_address] = name;
-            }
-            return name;
+            // Not a null pointer and not a known global, ask the platform symbol engine to
+            // attempt to name the raw target address
+            return symbolNameForAddress(pointed_address);
         }
         case Type::Enum: {
             int32_t value = static_cast<int32_t>(m_arithmetic_symbol->read());
@@ -256,9 +232,5 @@ std::string VariantSymbol::valueAsStr() const {
 
 MemoryAddress VariantSymbol::getPointedAddress() const {
     assert(m_type == Type::Pointer);
-#if _WIN64
-    return *(ULONG64*)m_address;
-#else
-    return *(DWORD*)m_address;
-#endif
+    return *(uintptr_t*)m_address;
 }
