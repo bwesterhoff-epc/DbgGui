@@ -302,7 +302,7 @@ void DbgGui::showDockSpaces() {
             continue;
         }
         ImGui::PushStyleColor(ImGuiCol_Text, COLOR_TEAL);
-        dockspace.focus.focused = ImGui::Begin(dockspace.title().c_str(), NULL);
+        dockspace.focus.focused = ImGui::Begin(dockspace.title().c_str(), &dockspace.open);
         ImGui::PopStyleColor();
         // If window is being dragged, move it to end of the list of dockspaces so that it can
         // be docked into other dockspace
@@ -895,7 +895,7 @@ void DbgGui::showCustomWindow() {
             continue;
         }
 
-        custom_window.focus.focused = ImGui::Begin(custom_window.title().c_str(), NULL, ImGuiWindowFlags_NoNavFocus);
+        custom_window.focus.focused = ImGui::Begin(custom_window.title().c_str(), &custom_window.open, ImGuiWindowFlags_NoNavFocus);
         custom_window.closeOnMiddleClick();
         custom_window.contextMenu();
         if (!custom_window.focus.focused) {
@@ -1148,7 +1148,7 @@ void DbgGui::showScriptWindow() {
             continue;
         }
 
-        script_window.focus.focused = ImGui::Begin(script_window.title().c_str(), NULL, ImGuiWindowFlags_NoNavFocus);
+        script_window.focus.focused = ImGui::Begin(script_window.title().c_str(), &script_window.open, ImGuiWindowFlags_NoNavFocus);
         script_window.closeOnMiddleClick();
         script_window.contextMenu();
         script_window.processScript(m_plot_timestamp);
@@ -1246,7 +1246,7 @@ void DbgGui::showGridWindow() {
         if (!grid_window.open) {
             continue;
         }
-        grid_window.focus.focused = ImGui::Begin(grid_window.title().c_str(), NULL, ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoScrollbar);
+        grid_window.focus.focused = ImGui::Begin(grid_window.title().c_str(), &grid_window.open, ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoScrollbar);
         grid_window.closeOnMiddleClick();
         grid_window.contextMenu();
         if (!grid_window.focus.focused) {

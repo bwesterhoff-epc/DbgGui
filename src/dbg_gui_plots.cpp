@@ -58,7 +58,7 @@ void DbgGui::showScalarPlots() {
         }
         Scalar* scalar_to_remove = nullptr;
 
-        scalar_plot.focus.focused = ImGui::Begin(scalar_plot.title().c_str(), NULL, ImGuiWindowFlags_NoNavFocus);
+        scalar_plot.focus.focused = ImGui::Begin(scalar_plot.title().c_str(), &scalar_plot.open, ImGuiWindowFlags_NoNavFocus);
         scalar_plot.closeOnMiddleClick();
         scalar_plot.contextMenu();
         if (!scalar_plot.focus.focused) {
@@ -290,7 +290,7 @@ void DbgGui::showVectorPlots() {
         if (!vector_plot.open) {
             continue;
         }
-        vector_plot.focus.focused = ImGui::Begin(vector_plot.title().c_str(), NULL, ImGuiWindowFlags_NoNavFocus);
+        vector_plot.focus.focused = ImGui::Begin(vector_plot.title().c_str(), &vector_plot.open, ImGuiWindowFlags_NoNavFocus);
         vector_plot.closeOnMiddleClick();
         vector_plot.contextMenu();
         if (!vector_plot.focus.focused) {
@@ -465,7 +465,7 @@ void DbgGui::showSpectrumPlots() {
             continue;
         }
 
-        plot.focus.focused = ImGui::Begin(plot.title().c_str(), NULL, ImGuiWindowFlags_NoNavFocus);
+        plot.focus.focused = ImGui::Begin(plot.title().c_str(), &plot.open, ImGuiWindowFlags_NoNavFocus);
         plot.closeOnMiddleClick();
         plot.contextMenu();
         if (!plot.focus.focused) {
