@@ -42,6 +42,10 @@ inline constexpr int32_t ALL_SAMPLES = 1000'000'000;
 inline constexpr ImVec4 COLOR_GRAY = ImVec4(0.6f, 0.6f, 0.6f, 1);
 inline constexpr ImVec4 COLOR_TEAL = ImVec4(0.0f, 1.0f, 1.0f, 1);
 inline constexpr ImVec4 COLOR_WHITE = ImVec4(1, 1, 1, 1);
+// Highlight for an armed script window's Run button (green)
+inline constexpr ImVec4 COLOR_ARMED = ImVec4(0.15f, 0.50f, 0.15f, 1.0f);
+inline constexpr ImVec4 COLOR_ARMED_HOVERED = ImVec4(0.20f, 0.62f, 0.20f, 1.0f);
+inline constexpr ImVec4 COLOR_ARMED_ACTIVE = ImVec4(0.10f, 0.42f, 0.10f, 1.0f);
 inline constexpr int32_t MIN_FONT_SIZE = 8;
 inline constexpr int32_t MAX_FONT_SIZE = 100;
 

@@ -1143,6 +1143,29 @@ void DbgGui::showSymbolsWindow() {
 }
 
 void DbgGui::showScriptWindow() {
+    // Run button acts as an arm/disarm toggle, highlighted while the script is
+    // armed. Armed scripts wait until the global Start button advances the clock.
+    auto drawRunButton = [&](ScriptWindow& sw) {
+        bool armed = sw.running();
+        if (armed) {
+            ImGui::PushStyleColor(ImGuiCol_Button, COLOR_ARMED);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, COLOR_ARMED_HOVERED);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, COLOR_ARMED_ACTIVE);
+        }
+        if (ImGui::Button("Run")) {
+            if (armed) {
+                sw.stopScript(); // toggle off -> disarm
+            } else {
+                m_error_message = sw.startScript(m_plot_timestamp, m_scalars);
+            }
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(armed ? "Armed - click to disarm" : "Arm script (runs on Start)");
+        }
+        if (armed) {
+            ImGui::PopStyleColor(3);
+        }
+    };
     for (ScriptWindow& script_window : m_script_windows) {
         if (!script_window.open) {
             continue;
@@ -1157,9 +1180,7 @@ void DbgGui::showScriptWindow() {
             continue;
         }
 
-        if (ImGui::Button("Run")) {
-            m_error_message = script_window.startScript(m_plot_timestamp, m_scalars);
-        }
+        drawRunButton(script_window);
         // Right-click the Run button to toggle the editor
         if (ImGui::BeginPopupContextItem("Run_context_menu")) {
             if (ImGui::MenuItem(script_window.text_edit_open ? "Hide editor" : "Edit script")) {
@@ -1197,9 +1218,7 @@ void DbgGui::showScriptWindow() {
                 script_window.text_edit_open = false;
             }
 
-            if (ImGui::Button("Run")) {
-                m_error_message = script_window.startScript(m_plot_timestamp, m_scalars);
-            }
+            drawRunButton(script_window);
 
             ImGui::SameLine();
             ImGui::Checkbox("Loop", &script_window.loop);
