@@ -561,7 +561,8 @@ void DbgGui::showScalarWindow() {
 
     if (ImGui::BeginTable("scalar_table",
                           2,
-                          ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
+                          ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY,
+                          ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
         const float num_width = ImGui::CalcTextSize("0xDDDDDDDDDDDDDDDDDD").x;
         ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthFixed, num_width);
@@ -718,7 +719,8 @@ void DbgGui::showVectorWindow() {
 
     if (ImGui::BeginTable("vector_table",
                           3,
-                          ImGuiTableFlags_NoSavedSettings | ImGuiTableFlags_Borders)) {
+                          ImGuiTableFlags_NoSavedSettings | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY,
+                          ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
         const float num_width = ImGui::CalcTextSize("0xDDDDDDDDDDDDD").x;
         ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("x", ImGuiTableColumnFlags_WidthFixed, num_width);
@@ -906,7 +908,8 @@ void DbgGui::showCustomWindow() {
 
         if (ImGui::BeginTable("custom_table",
                               2,
-                              ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
+                              ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY,
+                              ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
             const float num_width = ImGui::CalcTextSize("0xDDDDDDDDDDDDDDDDDD").x;
             ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthFixed, num_width);
@@ -999,8 +1002,9 @@ void DbgGui::showSymbolsWindow() {
     static ImGuiTableFlags table_flags = ImGuiTableFlags_BordersV
                                        | ImGuiTableFlags_BordersH
                                        | ImGuiTableFlags_Resizable
-                                       | ImGuiTableFlags_NoSavedSettings;
-    if (ImGui::BeginTable("symbols_table", 2, table_flags)) {
+                                       | ImGuiTableFlags_NoSavedSettings
+                                       | ImGuiTableFlags_ScrollY;
+    if (ImGui::BeginTable("symbols_table", 2, table_flags, ImVec2(0.0f, ImGui::GetContentRegionAvail().y))) {
         for (VariantSymbol* symbol : m_symbol_search_results) {
             // Recursive lambda for displaying children in the table
             std::function<void(VariantSymbol*)> show_children = [&](VariantSymbol* sym) {
